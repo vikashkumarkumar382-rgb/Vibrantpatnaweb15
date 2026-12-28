@@ -4060,6 +4060,88 @@ html{scroll-behavior:smooth}
   .vp-reveal{opacity:1;transform:none;transition:none}
   .vp-slide-panel.vp-slide-active .section-head{animation:none}
 }
+
+/* === VIBRANTPATNA: CINEMATIC EDITORIAL SLIDE EXPERIENCE === */
+:root{scroll-behavior:smooth}
+html{scroll-snap-type:y proximity}
+main>section,main>.stats{scroll-snap-align:start;scroll-margin-top:16px}
+.hero.hero-photo{min-height:min(94svh,980px);position:relative;isolation:isolate}
+.hero.hero-photo:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,rgba(8,7,8,.48),transparent 55%,rgba(181,18,27,.13));
+  animation:vpHeroLight 12s ease-in-out infinite alternate
+}
+@keyframes vpHeroLight{from{opacity:.55}to{opacity:1}}
+.hero .container,.hero .hero-content{position:relative}
+.hero h1,.hero h2{animation:vpHeroText .95s cubic-bezier(.2,.75,.2,1) both}
+.hero p{animation:vpHeroText 1.1s .12s cubic-bezier(.2,.75,.2,1) both}
+@keyframes vpHeroText{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* Horizontal swipe tracks: places, personalities, services and city moments */
+#places .place-list,#places .people-list,#services .service-grid,#work .festival-grid{
+  display:flex!important;flex-wrap:nowrap!important;gap:clamp(14px,2vw,24px);
+  overflow-x:auto!important;overflow-y:hidden!important;
+  scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;padding:8px 2px 22px;
+}
+#places .place-list>.place-card{
+  flex:0 0 clamp(260px,32vw,390px);scroll-snap-align:start;
+}
+#places .people-list>.person-card{
+  flex:0 0 clamp(220px,25vw,300px);scroll-snap-align:start;
+}
+#services .service-grid>.service{
+  flex:0 0 clamp(280px,36vw,430px);scroll-snap-align:start;
+}
+#work .festival-grid>.festival-card{
+  flex:0 0 clamp(280px,38vw,460px);scroll-snap-align:start;
+}
+#places .place-list::-webkit-scrollbar,#places .people-list::-webkit-scrollbar,
+#services .service-grid::-webkit-scrollbar,#work .festival-grid::-webkit-scrollbar{height:5px}
+#places .place-list::-webkit-scrollbar-thumb,#places .people-list::-webkit-scrollbar-thumb,
+#services .service-grid::-webkit-scrollbar-thumb,#work .festival-grid::-webkit-scrollbar-thumb{
+  background:linear-gradient(90deg,#B5121B,#D4AF5A);border-radius:20px
+}
+.vp-carousel-controls{
+  display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:4px 0 14px
+}
+.vp-carousel-controls .vp-carousel-hint{
+  margin-right:auto;color:var(--muted,#716966);font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;font-weight:800
+}
+.vp-carousel-controls button{
+  width:42px;height:42px;border:1px solid rgba(181,18,27,.25);border-radius:50%;
+  background:var(--card,#fff);color:var(--ink,#111);font-size:20px;cursor:pointer;
+  transition:transform .25s ease,background .25s ease,color .25s ease,border-color .25s ease
+}
+.vp-carousel-controls button:hover{transform:translateY(-3px);background:#B5121B;color:#fff;border-color:#B5121B}
+.vp-carousel-controls button:focus-visible{outline:3px solid #D4AF5A;outline-offset:3px}
+.vp-reveal{
+  opacity:0;transform:translate3d(0,30px,0);
+  transition:opacity .75s ease,transform .8s cubic-bezier(.2,.72,.2,1)
+}
+.vp-reveal.vp-in-view{opacity:1;transform:none}
+.vp-slide-panel.vp-slide-active .section-head{animation:vpHeadingLift .8s cubic-bezier(.2,.75,.2,1) both}
+@keyframes vpHeadingLift{from{opacity:.65;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.vp-slide-panel:after{animation-duration:28s}
+.stats .stat,.stats .stat-item{transition:transform .35s ease,box-shadow .35s ease}
+.stats .stat:hover,.stats .stat-item:hover{transform:translateY(-5px)}
+@media(max-width:700px){
+  html{scroll-snap-type:y proximity}
+  #places .place-list>.place-card{flex-basis:82vw}
+  #places .people-list>.person-card{flex-basis:72vw}
+  #services .service-grid>.service{flex-basis:84vw}
+  #work .festival-grid>.festival-card{flex-basis:86vw}
+  .vp-carousel-controls button{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-snap-type:none}
+  .hero h1,.hero h2,.hero p,.hero.hero-photo:before{animation:none}
+  .vp-reveal{opacity:1;transform:none;transition:none}
+  #places .place-list,#places .people-list,#services .service-grid,#work .festival-grid{scroll-behavior:auto}
+}
+
 </style>
 <script id="vibrantpatna-cinematic-slides-v11-js">
 (function(){
@@ -4157,6 +4239,60 @@ html{scroll-behavior:smooth}
     node.classList.add('vp-reveal');
     io.observe(node);
   });
+})();
+</script>
+
+
+<script id="vibrantpatna-cinematic-carousel-controls">
+(function(){
+  const tracks=[
+    ['#places .place-list','Explore places'],
+    ['#places .people-list','Meet personalities'],
+    ['#services .service-grid','Explore services'],
+    ['#work .festival-grid','See Patna moments']
+  ];
+  tracks.forEach(([selector,label])=>{
+    const track=document.querySelector(selector);
+    if(!track || track.dataset.vpControls==='ready')return;
+    track.dataset.vpControls='ready';
+    const nav=document.createElement('div');
+    nav.className='vp-carousel-controls';
+    nav.innerHTML='<span class="vp-carousel-hint">Swipe to explore</span><button type="button" aria-label="Previous '+label+'">‹</button><button type="button" aria-label="Next '+label+'">›</button>';
+    track.insertAdjacentElement('beforebegin',nav);
+    const buttons=nav.querySelectorAll('button');
+    const move=direction=>{
+      const card=track.firstElementChild;
+      const distance=card ? card.getBoundingClientRect().width+20 : track.clientWidth*.8;
+      track.scrollBy({left:direction*distance,behavior:'smooth'});
+    };
+    buttons[0].addEventListener('click',()=>move(-1));
+    buttons[1].addEventListener('click',()=>move(1));
+  });
+
+  /* A gentle, user-pausable auto-advance for the festival storytelling strip only. */
+  const moments=document.querySelector('#work .festival-grid');
+  if(moments && !moments.dataset.vpAutoplay){
+    moments.dataset.vpAutoplay='ready';
+    let timer=null,paused=false;
+    const start=()=>{
+      if(timer||paused||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      timer=window.setInterval(()=>{
+        if(!moments.matches(':hover') && !moments.contains(document.activeElement)){
+          const end=moments.scrollWidth-moments.clientWidth;
+          if(end<=8)return;
+          const next=moments.scrollLeft+moments.clientWidth*.82;
+          moments.scrollTo({left:next>=end-8?0:next,behavior:'smooth'});
+        }
+      },5200);
+    };
+    const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
+    moments.addEventListener('pointerenter',stop);
+    moments.addEventListener('pointerleave',start);
+    moments.addEventListener('focusin',stop);
+    moments.addEventListener('focusout',start);
+    document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+    start();
+  }
 })();
 </script>
 
