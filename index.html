@@ -4243,56 +4243,139 @@ main>section,main>.stats{scroll-snap-align:start;scroll-margin-top:16px}
 </script>
 
 
+
+<style id="vibrantpatna-autoslide-controls">
+.vp-carousel-controls .vp-carousel-pause{
+  min-width:42px;font-size:15px;font-weight:900;
+  background:#111;color:#fff;border-color:#111;
+}
+.vp-carousel-controls .vp-carousel-pause:hover{
+  background:#B5121B;border-color:#B5121B;color:#fff;
+}
+.vp-carousel-controls.is-paused .vp-carousel-hint:after{
+  content:' · PAUSED';color:#B5121B;
+}
+@media(max-width:520px){
+  .vp-carousel-controls{gap:7px}
+  .vp-carousel-controls .vp-carousel-hint{font-size:9px;letter-spacing:.07em}
+  .vp-carousel-controls button{width:36px;height:36px;min-width:36px}
+}
+</style>
 <script id="vibrantpatna-cinematic-carousel-controls">
 (function(){
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const tracks=[
     ['#places .place-list','Explore places'],
     ['#places .people-list','Meet personalities'],
     ['#services .service-grid','Explore services'],
     ['#work .festival-grid','See Patna moments']
   ];
+
   tracks.forEach(([selector,label])=>{
     const track=document.querySelector(selector);
     if(!track || track.dataset.vpControls==='ready')return;
     track.dataset.vpControls='ready';
+
     const nav=document.createElement('div');
     nav.className='vp-carousel-controls';
-    nav.innerHTML='<span class="vp-carousel-hint">Swipe to explore</span><button type="button" aria-label="Previous '+label+'">‹</button><button type="button" aria-label="Next '+label+'">›</button>';
+    nav.innerHTML=
+      '<span class="vp-carousel-hint">Swipe or watch the slides · Auto-play</span>'+
+      '<button type="button" aria-label="Previous '+label+'">‹</button>'+
+      '<button type="button" aria-label="Next '+label+'">›</button>'+
+      '<button type="button" class="vp-carousel-pause" aria-label="Pause automatic slides" aria-pressed="false">Ⅱ</button>';
     track.insertAdjacentElement('beforebegin',nav);
-    const buttons=nav.querySelectorAll('button');
-    const move=direction=>{
-      const card=track.firstElementChild;
-      const distance=card ? card.getBoundingClientRect().width+20 : track.clientWidth*.8;
-      track.scrollBy({left:direction*distance,behavior:'smooth'});
-    };
-    buttons[0].addEventListener('click',()=>move(-1));
-    buttons[1].addEventListener('click',()=>move(1));
-  });
 
-  /* A gentle, user-pausable auto-advance for the festival storytelling strip only. */
-  const moments=document.querySelector('#work .festival-grid');
-  if(moments && !moments.dataset.vpAutoplay){
-    moments.dataset.vpAutoplay='ready';
-    let timer=null,paused=false;
-    const start=()=>{
-      if(timer||paused||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-      timer=window.setInterval(()=>{
-        if(!moments.matches(':hover') && !moments.contains(document.activeElement)){
-          const end=moments.scrollWidth-moments.clientWidth;
-          if(end<=8)return;
-          const next=moments.scrollLeft+moments.clientWidth*.82;
-          moments.scrollTo({left:next>=end-8?0:next,behavior:'smooth'});
-        }
-      },5200);
+    const buttons=nav.querySelectorAll('button');
+    const previous=buttons[0],next=buttons[1],pauseButton=buttons[2];
+    let timer=null;
+    let userPaused=false;
+    let temporarilyPaused=false;
+    let visible=true;
+    let resumeTimer=null;
+
+    const maxScroll=()=>Math.max(0,track.scrollWidth-track.clientWidth);
+    const stepSize=()=>{
+      const card=track.querySelector(':scope > *');
+      if(!card)return track.clientWidth*.85;
+      const style=getComputedStyle(track);
+      const gap=parseFloat(style.columnGap||style.gap)||18;
+      return card.getBoundingClientRect().width+gap;
     };
-    const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
-    moments.addEventListener('pointerenter',stop);
-    moments.addEventListener('pointerleave',start);
-    moments.addEventListener('focusin',stop);
-    moments.addEventListener('focusout',start);
-    document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+    const move=direction=>{
+      const end=maxScroll();
+      if(end<=8)return;
+      const current=track.scrollLeft;
+      const distance=stepSize();
+      if(direction>0 && current>=end-12){
+        track.scrollTo({left:0,behavior:'smooth'});
+      }else if(direction<0 && current<=12){
+        track.scrollTo({left:end,behavior:'smooth'});
+      }else{
+        track.scrollBy({left:direction*distance,behavior:'smooth'});
+      }
+    };
+    const canPlay=()=>!userPaused&&!temporarilyPaused&&visible&&!document.hidden&&!reduceMotion.matches;
+    const updatePauseButton=()=>{
+      const paused=userPaused||temporarilyPaused||reduceMotion.matches;
+      pauseButton.textContent=userPaused?'▶':'Ⅱ';
+      pauseButton.setAttribute('aria-label',userPaused?'Resume automatic slides':'Pause automatic slides');
+      pauseButton.setAttribute('aria-pressed',String(userPaused));
+      pauseButton.title=userPaused?'Resume automatic slides':'Pause automatic slides';
+      nav.classList.toggle('is-paused',paused);
+    };
+    const stop=()=>{
+      if(timer){clearInterval(timer);timer=null;}
+    };
+    const start=()=>{
+      stop();
+      updatePauseButton();
+      if(!canPlay())return;
+      timer=setInterval(()=>{
+        if(!canPlay()||maxScroll()<=8)return;
+        move(1);
+      },4800);
+    };
+    const pauseBriefly=()=>{
+      temporarilyPaused=true;
+      stop();
+      if(resumeTimer)clearTimeout(resumeTimer);
+      updatePauseButton();
+      resumeTimer=setTimeout(()=>{
+        temporarilyPaused=false;
+        start();
+      },6500);
+    };
+
+    previous.addEventListener('click',()=>{pauseBriefly();move(-1);});
+    next.addEventListener('click',()=>{pauseBriefly();move(1);});
+    pauseButton.addEventListener('click',()=>{
+      userPaused=!userPaused;
+      temporarilyPaused=false;
+      if(resumeTimer)clearTimeout(resumeTimer);
+      start();
+    });
+
+    track.addEventListener('pointerenter',()=>{temporarilyPaused=true;stop();updatePauseButton();});
+    track.addEventListener('pointerleave',()=>{temporarilyPaused=false;start();});
+    track.addEventListener('focusin',()=>{temporarilyPaused=true;stop();updatePauseButton();});
+    track.addEventListener('focusout',()=>{temporarilyPaused=false;start();});
+    track.addEventListener('touchstart',pauseBriefly,{passive:true});
+    track.addEventListener('wheel',pauseBriefly,{passive:true});
+    track.addEventListener('keydown',event=>{
+      if(event.key==='ArrowLeft'||event.key==='ArrowRight')pauseBriefly();
+    });
+
+    if('IntersectionObserver' in window){
+      const observer=new IntersectionObserver(entries=>{
+        visible=entries[0].isIntersecting;
+        start();
+      },{threshold:.12});
+      observer.observe(track);
+    }
+    document.addEventListener('visibilitychange',start);
+    if(reduceMotion.addEventListener)reduceMotion.addEventListener('change',start);
     start();
-  }
+  });
 })();
 </script>
 
